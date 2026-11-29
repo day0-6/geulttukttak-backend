@@ -11,7 +11,8 @@ uvicorn app.main:app --reload --port 8000
 
 - API 문서(Swagger): http://localhost:8000/docs
 - 지금은 `LLM_PROVIDER=mock`이라 API 키 없이 고정된 형식의 응답이 나갑니다.
-- 실제 AI 연동: `.env`에서 `LLM_PROVIDER=openai`, `LLM_API_KEY=발급받은키`로 바꾸면 됩니다.
+- 실제 AI 연동 (무료): `.env`에서 `LLM_PROVIDER=gemini`, `LLM_API_KEY=Gemini키`로 바꾸면 됩니다. 키는 https://aistudio.google.com/apikey 에서 발급
+- OpenAI를 쓸 경우: `LLM_PROVIDER=openai`, `LLM_API_KEY=OpenAI키`
 
 ## API
 | 메서드 | 경로 | 설명 |

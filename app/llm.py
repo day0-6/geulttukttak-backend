@@ -20,7 +20,13 @@ PROVIDER = os.getenv("LLM_PROVIDER", "mock").lower()
 API_KEY = os.getenv("LLM_API_KEY", "")
 TIMEOUT = float(os.getenv("LLM_TIMEOUT", "30"))
 
-MODEL = os.getenv("LLM_MODEL") or "gpt-4o-mini"
+# openai: 유료 / gemini: 무료 등급 사용 가능 (둘 다 같은 형식으로 호출)
+URLS = {
+    "openai": "https://api.openai.com/v1/chat/completions",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+}
+DEFAULT_MODELS = {"openai": "gpt-4o-mini", "gemini": "gemini-flash-latest"}
+MODEL = os.getenv("LLM_MODEL") or DEFAULT_MODELS.get(PROVIDER, "")
 
 
 def provider_info() -> dict:
@@ -37,9 +43,9 @@ async def generate(recipient: str, purpose: str, tone: str, content: str) -> dic
     user_prompt = build_user_prompt(recipient, purpose, tone, content)
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            if PROVIDER != "openai":
+            if PROVIDER not in URLS:
                 raise AIServiceError(f"알 수 없는 LLM_PROVIDER: {PROVIDER}")
-            raw = await _openai(client, user_prompt)
+            raw = await _call(client, user_prompt)
     except httpx.TimeoutException as e:
         raise AITimeoutError() from e
     except httpx.HTTPStatusError as e:
@@ -50,21 +56,19 @@ async def generate(recipient: str, purpose: str, tone: str, content: str) -> dic
     return _parse(raw)
 
 
-# OpenAI 호출
-async def _openai(client: httpx.AsyncClient, user_prompt: str) -> str:
-    r = await client.post(
-        "https://api.openai.com/v1/chat/completions",
-        headers={"Authorization": f"Bearer {API_KEY}"},
-        json={
-            "model": MODEL,
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": user_prompt},
-            ],
-            "response_format": {"type": "json_object"},
-            "temperature": 0.7,
-        },
-    )
+# AI 호출
+async def _call(client: httpx.AsyncClient, user_prompt: str) -> str:
+    body = {
+        "model": MODEL,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
+    if PROVIDER == "openai":
+        body["temperature"] = 0.7
+        body["response_format"] = {"type": "json_object"}
+    r = await client.post(URLS[PROVIDER], headers={"Authorization": f"Bearer {API_KEY}"}, json=body)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"]
 
