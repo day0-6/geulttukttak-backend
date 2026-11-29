@@ -25,7 +25,7 @@ URLS = {
     "openai": "https://api.openai.com/v1/chat/completions",
     "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
 }
-DEFAULT_MODELS = {"openai": "gpt-4o-mini", "gemini": "gemini-flash-latest"}
+DEFAULT_MODELS = {"openai": "gpt-4o-mini", "gemini": "gemini-flash-lite-latest"}  # lite가 응답이 빠름
 MODEL = os.getenv("LLM_MODEL") or DEFAULT_MODELS.get(PROVIDER, "")
 
 
@@ -68,6 +68,8 @@ async def _call(client: httpx.AsyncClient, user_prompt: str) -> str:
     if PROVIDER == "openai":
         body["temperature"] = 0.7
         body["response_format"] = {"type": "json_object"}
+    else:
+        body["reasoning_effort"] = "low"  # 생각 시간 줄여서 시간 초과 방지
     r = await client.post(URLS[PROVIDER], headers={"Authorization": f"Bearer {API_KEY}"}, json=body)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"]
