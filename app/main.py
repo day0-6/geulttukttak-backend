@@ -158,7 +158,7 @@ async def generate(req: GenerateRequest):
     if fabricated:
         log.info("입력에 없던 정보를 빈칸으로 교체: %s", fabricated)
 
-    full_text = "\n\n".join(p for p in (result["greeting"], result["main"], result["closing"]) if p)
+    full_text = "\n".join(p for p in (result["greeting"], result["main"], result["closing"]) if p)
 
     return {
         "success": True,
