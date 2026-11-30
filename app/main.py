@@ -86,7 +86,7 @@ def validate(req: GenerateRequest) -> None:
     for field, name in FIELD_NAMES.items():
         value = getattr(req, field)
         if value is None or not str(value).strip():
-            josa = "을" if field == "content" else "를"
+            josa = "을" if (ord(name[-1]) - 0xAC00) % 28 else "를"  # 받침 있으면 을
             verb = "입력해" if field == "content" else "선택해"
             raise APIError(400, "EMPTY_FIELD", f"{name}{josa} {verb} 주세요.", field)
     for field, choices in FIELD_CHOICES.items():
