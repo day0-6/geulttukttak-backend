@@ -16,6 +16,10 @@ class AITimeoutError(Exception):
     """AI API 응답 시간 초과 (504)"""
 
 
+class NeedMoreInfo(Exception):
+    """메모만으로는 글을 쓸 수 없을 때 (400, 보완 안내)"""
+
+
 PROVIDER = os.getenv("LLM_PROVIDER", "mock").lower()
 API_KEY = os.getenv("LLM_API_KEY", "")
 TIMEOUT = float(os.getenv("LLM_TIMEOUT", "30"))
@@ -84,6 +88,8 @@ def _parse(raw: str) -> dict:
         data = json.loads(m.group(0))
     except json.JSONDecodeError as e:
         raise AIServiceError("AI 응답 JSON 파싱 실패") from e
+    if isinstance(data.get("need_more_info"), str) and data["need_more_info"].strip():
+        raise NeedMoreInfo(data["need_more_info"].strip())
     keys = ("title", "greeting", "main", "closing")
     if not all(isinstance(data.get(k), str) for k in keys):
         raise AIServiceError("AI 응답에 필요한 항목이 없습니다.")

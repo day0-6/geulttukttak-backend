@@ -88,7 +88,8 @@ def validate(req: GenerateRequest) -> None:
         if value is None or not str(value).strip():
             josa = "을" if (ord(name[-1]) - 0xAC00) % 28 else "를"  # 받침 있으면 을
             verb = "입력해" if field == "content" else "선택해"
-            raise APIError(400, "EMPTY_FIELD", f"{name}{josa} {verb} 주세요.", field)
+            prefix = "전달할 " if field == "content" else ""
+            raise APIError(400, "EMPTY_FIELD", f"{prefix}{name}{josa} {verb} 주세요.", field)
     for field, choices in FIELD_CHOICES.items():
         if getattr(req, field) not in choices:
             raise APIError(400, "INVALID_INPUT", f"{FIELD_NAMES[field]} 값이 올바르지 않습니다.", field)
@@ -141,6 +142,8 @@ async def generate(req: GenerateRequest):
     # AI 생성
     try:
         result = await llm.generate(req.recipient, req.purpose, req.tone, clean)
+    except llm.NeedMoreInfo as e:
+        raise APIError(400, "INVALID_INPUT", str(e), "content")
     except llm.AITimeoutError:
         raise APIError(504, "AI_TIMEOUT", "응답 시간이 초과되었습니다. 다시 시도해 주세요.")
     except llm.AIServiceError as e:
@@ -171,6 +174,10 @@ async def generate(req: GenerateRequest):
                 "count": sum(i["count"] for i in mask_items),
                 "items": mask_items,
             },
-            "profanity": {"detected": bool(profanity_words), "words": profanity_words},
+            "profanity": {
+                "detected": bool(profanity_words),
+                "words": profanity_words,
+                "message": "부적절한 표현이 감지되어 결과에서 뺐어요. 메모의 표현을 수정해 주세요." if profanity_words else None,
+            },
         },
     }

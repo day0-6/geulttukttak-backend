@@ -40,7 +40,7 @@ def test_tone_change_same_input():
 def test_empty_field():
     r = post(content="   ")
     assert r.status_code == 400
-    assert r.json()["error"] == {"code": "EMPTY_FIELD", "field": "content", "message": "핵심 용건을 입력해 주세요."}
+    assert r.json()["error"] == {"code": "EMPTY_FIELD", "field": "content", "message": "전달할 핵심 용건을 입력해 주세요."}
     r = client.post("/api/v1/generate", json={"purpose": "grade", "tone": "formal", "content": "x"})
     assert r.json()["error"]["field"] == "recipient"
 
@@ -86,3 +86,11 @@ def test_fabrication_guard():
 def test_mask_unit():
     t, items = mask_pii("메일 abc@school.ac.kr 카드 1234-5678-9012-3456")
     assert t.count("[개인정보]") == 2 and {i["type"] for i in items} == {"EMAIL", "CARD"}
+
+
+def test_need_more_info():
+    import pytest
+    from app import llm
+    with pytest.raises(llm.NeedMoreInfo) as e:
+        llm._parse('{"need_more_info": "어떤 일정을 조율하려는지 메모에 적어 주세요."}')
+    assert "일정" in str(e.value)
