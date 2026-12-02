@@ -14,6 +14,16 @@ uvicorn app.main:app --reload --port 8000
 - 실제 AI 연동 (무료): `.env`에서 `LLM_PROVIDER=gemini`, `LLM_API_KEY=Gemini키`로 바꾸면 됩니다. 키는 https://aistudio.google.com/apikey 에서 발급
 - OpenAI를 쓸 경우: `LLM_PROVIDER=openai`, `LLM_API_KEY=OpenAI키`
 
+## 링크로 배포하기 (Render, 무료)
+`render.yaml`에 백엔드와 프론트엔드 배포 설정이 같이 들어 있습니다.
+
+1. https://dashboard.render.com 에 깃허브로 가입
+2. **New → Blueprint** → 이 저장소(`geulttukttak-backend`) 선택
+3. `LLM_API_KEY` 칸에 Gemini API 키 입력 → **Apply**
+4. 배포가 끝나면 `geulttukttak-web` 서비스의 주소(`https://….onrender.com`)가 공유용 링크입니다
+
+무료 서버는 15분 동안 접속이 없으면 잠들어서, 그 뒤 첫 요청은 1분 정도 걸릴 수 있습니다. 시연 직전에 한 번 열어 두세요.
+
 ## API
 | 메서드 | 경로 | 설명 |
 |---|---|---|

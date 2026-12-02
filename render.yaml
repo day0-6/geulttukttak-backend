@@ -1,0 +1,47 @@
+# Render 배포 설정 (Blueprint)
+# Render 대시보드 > New > Blueprint 에서 이 저장소를 고르면 백엔드·프론트가 함께 배포됩니다.
+# 처음 만들 때 LLM_API_KEY(Gemini API 키)만 직접 입력하면 됩니다.
+
+services:
+  # 백엔드 (FastAPI)
+  - type: web
+    name: geulttukttak-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_API_KEY
+        sync: false # 대시보드에서 직접 입력 (깃허브에 올리지 않음)
+      - key: LLM_TIMEOUT
+        value: "30"
+      - key: CORS_ORIGINS # 링크로 누구나 접속하는 시연용이라 모든 주소 허용 (로그인·쿠키 없음)
+        value: "*"
+
+  # 프론트엔드 (React + Vite, 정적 사이트)
+  - type: web
+    name: geulttukttak-web
+    runtime: static
+    repo: https://github.com/bollia712-del/geulttukttak-frontend
+    buildCommand: npm ci && VITE_API_BASE_URL=https://$API_HOST/api/v1 npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_MOCK
+        value: "false"
+      - key: API_HOST # 백엔드 주소 (자동으로 채워짐)
+        fromService:
+          name: geulttukttak-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
